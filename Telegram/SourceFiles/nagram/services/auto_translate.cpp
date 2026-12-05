@@ -2,6 +2,8 @@
 
 #include "boxes/peer_list_box.h"
 #include "boxes/peer_list_controllers.h"
+#include "core/application.h"
+#include "core/core_settings.h"
 #include "data/data_peer.h"
 #include "data/data_peer_id.h"
 #include "data/data_peer_values.h"
@@ -11,7 +13,11 @@
 #include "main/main_session.h"
 #include "nagram/services/chat_translation.h"
 #include "nagram/services/model.h"
+#include "spellcheck/platform/platform_language.h"
+#include "spellcheck/spellcheck_types.h"
 #include "ui/layers/generic_box.h"
+
+#include <QtCore/QRegularExpression>
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/checkbox.h"
 #include "ui/widgets/labels.h"
@@ -137,6 +143,43 @@ bool Enabled(not_null<History*> history) {
 	using Flag = PeerData::TranslationFlag;
 	return (history->peer->translationFlag() != Flag::Disabled)
 		&& (For(history) == Mode::On);
+}
+
+LanguageId RecognizeItemLanguage(
+		not_null<History*> history,
+		const QString &text) {
+	if (!Enabled(history)) {
+		return Platform::Language::Recognize(text);
+	}
+	static const auto kStrip = QRegularExpression(
+		u"(?:https?://|t\\.me/)\\S+|@[a-zA-Z0-9_]+"_q);
+	auto cleaned = text;
+	cleaned.remove(kStrip);
+	const auto to = Core::App().settings().translateTo();
+	const auto &skip = Core::App().settings().skipTranslationLanguages();
+	auto han = 0;
+	auto foreign = 0;
+	for (const auto ch : cleaned) {
+		const auto u = ch.unicode();
+		if ((u >= 0x4E00 && u <= 0x9FFF) || (u >= 0x3400 && u <= 0x4DBF)) {
+			++han;
+		} else if (ch.isLetter()) {
+			++foreign;
+		}
+	}
+	if (to.twoLetterCode() == u"zh"_q) {
+		if (!foreign || han > foreign || (han > 0 && foreign <= 6)) {
+			return {};
+		}
+	}
+	if (const auto id = Platform::Language::Recognize(cleaned)) {
+		return (id == to || ranges::contains(skip, id)) ? LanguageId() : id;
+	}
+	if (to.twoLetterCode() == u"zh"_q && foreign >= 2 && !han) {
+		const auto en = LanguageId::FromName(u"en"_q);
+		return ranges::contains(skip, en) ? LanguageId() : en;
+	}
+	return {};
 }
 
 rpl::producer<State> StateValue(not_null<History*> history) {

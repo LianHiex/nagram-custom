@@ -154,7 +154,7 @@ bool TranslateTracker::add(
 	_itemsForRecognize.emplace(id, ItemForRecognize{
 		.generation = _generation,
 		.id = (_trackingLanguage.current()
-			? Platform::Language::Recognize(text)
+			? Nagram::AutoTranslate::RecognizeItemLanguage(_history, text)
 			: MaybeLanguageId{ text }),
 	});
 	++_addedInBunch;
@@ -164,6 +164,15 @@ bool TranslateTracker::add(
 void TranslateTracker::switchTranslation(
 		not_null<HistoryItem*> item,
 		LanguageId id) {
+	if (id && Nagram::AutoTranslate::Enabled(_history)) {
+		const auto i = _itemsForRecognize.find(item->fullId());
+		const auto recognized = (i != end(_itemsForRecognize))
+			? std::get_if<LanguageId>(&i->second.id)
+			: nullptr;
+		if (recognized && !*recognized) {
+			return;
+		}
+	}
 	_history->session().api().transcribes().checkSummaryToTranslate(
 		item->fullId());
 	if (item->translationShowRequiresRequest(id)) {
@@ -464,7 +473,9 @@ void TranslateTracker::applyLimit() {
 void TranslateTracker::recognizeCollected() {
 	for (auto &[id, entry] : _itemsForRecognize) {
 		if (const auto text = std::get_if<QString>(&entry.id)) {
-			entry.id = Platform::Language::Recognize(*text);
+			entry.id = Nagram::AutoTranslate::RecognizeItemLanguage(
+				_history,
+				*text);
 		}
 	}
 }
@@ -527,7 +538,10 @@ void TranslateTracker::checkRecognized(const std::vector<LanguageId> &skip) {
 		0,
 		ranges::plus(),
 		p);
-	if (count < kEnoughForTranslation) {
+	if (Nagram::AutoTranslate::Enabled(_history) && translatable >= 1) {
+		_history->translateOfferFrom(
+			ranges::max_element(languages, ranges::less(), p)->first);
+	} else if (count < kEnoughForTranslation) {
 		// Don't change offer by small amount of messages.
 	} else if (translatable >= threshold) {
 		_history->translateOfferFrom(

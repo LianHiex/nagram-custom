@@ -2024,10 +2024,6 @@ rpl::producer<bool> Settings::translateChatEnabledValue() const {
 	static auto Result = [&] {
 		auto list = std::vector<LanguageId>();
 		list.push_back({ LanguageId::FromName(Lang::Id()) });
-		const auto systemId = LanguageId::FromName(SystemLanguage());
-		if (list.back() != systemId) {
-			list.push_back(systemId);
-		}
 
 		Ensures(!list.empty());
 		return list;

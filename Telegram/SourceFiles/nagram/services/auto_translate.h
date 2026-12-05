@@ -5,6 +5,7 @@
 
 class History;
 class PeerData;
+struct LanguageId;
 namespace Main {
 class Session;
 } // namespace Main
@@ -19,6 +20,9 @@ namespace Nagram::AutoTranslate {
 
 [[nodiscard]] Mode For(not_null<History*> history);
 [[nodiscard]] bool Enabled(not_null<History*> history);
+[[nodiscard]] LanguageId RecognizeItemLanguage(
+	not_null<History*> history,
+	const QString &text);
 [[nodiscard]] rpl::producer<State> StateValue(not_null<History*> history);
 void AddPeerMenu(
 	const Ui::Menu::MenuCallback &addAction,
