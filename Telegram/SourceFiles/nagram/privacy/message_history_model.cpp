@@ -1,4 +1,5 @@
 #include "nagram/privacy/message_history_model.h"
+#include "base/basic_types.h"
 
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
