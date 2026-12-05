@@ -1502,7 +1502,7 @@ void ApiWrap::markContentsRead(
 			&& !item->isUnreadMedia();
 		const auto keepUnread = Nagram::Privacy::SaveDeletedMessages()
 			&& item->isIncomingUnreadMedia()
-			&& item->media()->ttlSeconds();
+			&& item->media() && item->media()->ttlSeconds();
 		if ((!keepUnread && !item->markContentsRead(true))
 			|| !item->isRegular()) {
 			continue;
@@ -1537,7 +1537,7 @@ void ApiWrap::markContentsRead(not_null<HistoryItem*> item) {
 		&& !item->isUnreadMedia();
 	const auto keepUnread = Nagram::Privacy::SaveDeletedMessages()
 		&& item->isIncomingUnreadMedia()
-		&& item->media()->ttlSeconds();
+		&& item->media() && item->media()->ttlSeconds();
 	if ((!keepUnread && !item->markContentsRead(true))
 		|| !item->isRegular()) {
 		return;

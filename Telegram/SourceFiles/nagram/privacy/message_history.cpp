@@ -80,9 +80,6 @@ void ProcessMessageDelete(not_null<HistoryItem*> item) {
 		item->destroy();
 		return;
 	}
-	if (item->ttlDestroyAt() > 0) {
-		item->applyTTL(0);
-	}
 	if (!item->nagramDeleted()) {
 		const auto session = &item->history()->session();
 		const auto raw = ForAccount(session).Get(kMessageHistoryStore);

@@ -4305,6 +4305,7 @@ void HistoryItem::nagramToggleOriginalShown() {
 
 void HistoryItem::setNagramDeleted() {
 	_nagramDeleted = true;
+	if (_ttlDestroyAt > 0) applyTTL(0);
 	if (isUnreadMention()) {
 		history()->unreadMentions().erase(id);
 		if (const auto topic = this->topic()) {
