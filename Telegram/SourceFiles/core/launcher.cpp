@@ -140,6 +140,8 @@ void ComputeDebugMode() {
 }
 
 void ComputeExternalUpdater() {
+	SetUpdaterDisabledAtStartup();
+	if (UpdaterDisabled()) return;
 	auto locations = QStandardPaths::standardLocations(
 		QStandardPaths::AppDataLocation);
 	if (locations.isEmpty()) {
